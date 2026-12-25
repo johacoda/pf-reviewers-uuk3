@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-product="patandfam">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Choose modules to review | patandfam</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="pako-base.css">
+<link rel="stylesheet" href="picker.css">
+<script src="picker.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8083 1934" role="img" aria-label="patandfam"><title>patandfam</title><g transform="translate(-87.0 1536.0) scale(1 -1)"><g fill="currentColor"><path transform="translate(0.0 0)" d="M158 1088H297V888Q380 1002 488.0 1059.0Q596 1116 729 1116Q961 1116 1126.0 949.0Q1291 782 1291 547Q1291 307 1127.5 139.5Q964 -28 733 -28Q603 -28 494.0 26.0Q385 80 297 187V-398H158ZM718 981Q536 981 411.5 854.0Q287 727 287 538Q287 414 342.5 315.0Q398 216 501.5 158.0Q605 100 720 100Q833 100 932.5 158.5Q1032 217 1091.0 322.0Q1150 427 1150 542Q1150 658 1091.5 762.0Q1033 866 934.0 923.5Q835 981 718 981Z"/><path transform="translate(1397.0 0)" d="M1240 1088V0H1102V187Q1014 80 904.5 26.0Q795 -28 665 -28Q434 -28 270.5 139.5Q107 307 107 547Q107 782 272.0 949.0Q437 1116 669 1116Q803 1116 911.5 1059.0Q1020 1002 1102 888V1088ZM680 981Q563 981 464.0 923.5Q365 866 306.5 762.0Q248 658 248 542Q248 427 307.0 322.0Q366 217 465.5 158.5Q565 100 679 100Q794 100 897.0 158.0Q1000 216 1055.5 315.0Q1111 414 1111 538Q1111 727 986.5 854.0Q862 981 680 981Z"/><path transform="translate(2796.0 0)" d="M278 1492H419V1088H641V968H419V0H278V968H87V1088H278Z"/><path transform="translate(4319.8 0)" d="M8 1088H105Q106 1302 112 1341Q123 1431 187.5 1483.5Q252 1536 370 1536Q455 1536 562 1497V1289Q503 1306 465 1306Q417 1306 395 1286Q379 1271 379 1224L378 1088H551V856H378V0H105V856H8Z"/><path transform="translate(4892.8 0)" d="M942 1088H1214V0H942V115Q862 39 781.5 5.5Q701 -28 607 -28Q396 -28 242.0 135.5Q88 299 88 542Q88 794 237.0 955.0Q386 1116 599 1116Q697 1116 783.0 1079.0Q869 1042 942 968ZM655 864Q528 864 444.0 774.5Q360 685 360 545Q360 404 445.5 313.0Q531 222 656 222Q785 222 870.0 311.5Q955 401 955 546Q955 688 870.0 776.0Q785 864 655 864Z"/><path transform="translate(6244.8 0)" d="M136 1088H410V963Q480 1040 565.5 1078.0Q651 1116 752 1116Q854 1116 936.0 1066.0Q1018 1016 1068 920Q1133 1016 1227.5 1066.0Q1322 1116 1434 1116Q1550 1116 1638.0 1062.0Q1726 1008 1764.5 921.0Q1803 834 1803 638V0H1528V552Q1528 737 1482.0 802.5Q1436 868 1344 868Q1274 868 1218.5 828.0Q1163 788 1136.0 717.5Q1109 647 1109 491V0H834V527Q834 673 812.5 738.5Q791 804 748.0 836.0Q705 868 644 868Q576 868 520.5 827.5Q465 787 437.5 714.0Q410 641 410 484V0H136Z"/></g><polygon class="slash" style="fill:var(--logo-slash, var(--lens-morbid-anatomy))" points="3417.4,0.0 3731.3,0.0 4284.3,1536.0 3970.3,1536.0"/></g></svg></div></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Choose modules to review</h1>
+    <p>Tick the ones you'd like, then send. We'll confirm and email you the files. We'd love them back within two weeks, but tell us if you need longer.</p>
+  </div>
+
+  <p id="message" class="message" role="status">Loading the modules…</p>
+
+  <div id="picker" class="picker" hidden>
+    <nav id="group-links" class="group-links" aria-label="Specialties"></nav>
+    <div id="groups"></div>
+  </div>
+</main>
+
+<div id="bar" class="bar" hidden>
+  <div class="wrap">
+    <p id="count" aria-live="polite"></p>
+    <button id="review-choices" class="pako-button" type="button">Send my choices</button>
+  </div>
+</div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="form">
+    <h2 id="dialog-title">Your modules</h2>
+    <ul id="chosen" class="chosen"></ul>
+    <label for="name">Your name</label>
+    <input id="name" class="pako-input" name="name" autocomplete="name" maxlength="80" required>
+    <label for="email">Your email</label>
+    <input id="email" class="pako-input" name="email" type="email" autocomplete="email" maxlength="120" required>
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+    <div class="dialog-buttons">
+      <button id="back" class="pako-button outline" type="button">Back</button>
+      <button id="send" class="pako-button" type="submit">Send</button>
+    </div>
+  </form>
+
+  <div id="done" hidden>
+    <h2 id="done-title" tabindex="-1"></h2>
+    <div id="saved-part">
+      <p>We've got your choices. We'll confirm and email you the files.</p>
+      <ul id="saved" class="chosen"></ul>
+    </div>
+    <div id="taken-part">
+      <p>Someone else had just taken these:</p>
+      <ul id="taken" class="chosen"></ul>
+    </div>
+    <div class="dialog-buttons"><button id="close" class="pako-button" type="button">Close</button></div>
+  </div>
+</dialog>
+<noscript><p class="wrap">Please turn on JavaScript to see the modules.</p></noscript>
+</body>
+</html>

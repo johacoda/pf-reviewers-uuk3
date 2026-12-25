@@ -1,0 +1,65 @@
+@font-face { font-family: 'Hanken Grotesk'; src: url(fonts/hanken-grotesk.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Noto Sans'; src: url(fonts/noto-sans.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root { --logo-slash: var(--accent); --bar-height: 76px; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.wrap { box-sizing: border-box; width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 var(--space-5); }
+.top { padding: var(--space-5) 0; }
+.top svg { display: block; height: 26px; width: auto; }
+
+.intro { max-width: 640px; padding: var(--space-6) 0 var(--space-7); }
+.intro p { margin: var(--space-4) 0 0; color: var(--ink-2); font-size: 18px; }
+.message { color: var(--ink-2); }
+
+/* Specialties on the left, modules on the right */
+.picker { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-7); align-items: start; padding-bottom: calc(var(--bar-height) + var(--space-7)); }
+.group-links { position: sticky; top: var(--space-5); display: grid; gap: var(--space-1); }
+.group-links a { padding: 8px 0; color: var(--ink-2); font-size: 15px; line-height: 1.4; text-decoration: none; }
+.group-links a:hover { color: var(--accent); }
+a:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.group { scroll-margin-top: var(--space-5); margin-bottom: var(--space-7); }
+.group-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-3); }
+.group-head h2 { font-size: 24px; }
+.group-head span { flex: none; color: var(--ink-3); font-size: var(--text-small); }
+
+.module { display: grid; grid-template-columns: 22px 1fr auto; gap: var(--space-4); align-items: start; padding: 14px var(--space-3); border-top: 1px solid var(--line); cursor: pointer; }
+.module:hover { background: var(--panel); }
+.module:not(.unavailable):has(:checked) { background: var(--accent-tint); }
+.module input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); cursor: inherit; }
+.module-name { font-weight: 500; line-height: 1.45; }
+.module-detail { display: block; color: var(--ink-3); font-size: var(--text-small); font-weight: 400; }
+.module-state { color: var(--ink-3); font-size: var(--text-small); line-height: 1.7; }
+.module.unavailable { cursor: default; background: none; }
+.module.unavailable .module-name { color: var(--ink-3); font-weight: 400; }
+.module.unavailable input { opacity: 0.45; }
+
+.bar { position: fixed; inset: auto 0 0; background: var(--page); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--bar-height); }
+.bar p { margin: 0; font-weight: 600; }
+
+dialog { box-sizing: border-box; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: var(--space-6); border: 0; border-radius: var(--corner-sheet); background: var(--page); color: var(--ink); overflow: auto; }
+dialog::backdrop { background: rgb(28 23 38 / 0.5); }
+dialog h2:focus { outline: none; }
+.chosen { margin: var(--space-4) 0 var(--space-5); padding-left: 20px; color: var(--ink-2); }
+.chosen li { margin: var(--space-1) 0; }
+dialog label { display: block; margin: var(--space-4) 0 var(--space-2); font-weight: 500; }
+.form-error { margin: var(--space-4) 0 0; color: var(--wrong); }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+.pako-button:disabled { opacity: 0.6; cursor: default; }
+
+@media (max-width: 760px) {
+  .wrap { padding: 0 var(--space-4); }
+  .intro { padding: var(--space-4) 0 var(--space-6); }
+  .intro p { font-size: 16px; }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .group-links { position: static; }
+  .group-links a { padding: 10px 0; border-top: 1px solid var(--line); }
+  .group-links a:last-child { border-bottom: 1px solid var(--line); }
+  .module { padding-left: 0; padding-right: 0; gap: var(--space-3); }
+  .module:not(.unavailable):has(:checked) { margin: 0 calc(-1 * var(--space-4)); padding-left: var(--space-4); padding-right: var(--space-4); }
+  dialog { padding: var(--space-5); }
+}
