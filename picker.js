@@ -1,12 +1,14 @@
-// The web app address of the script in the Google Sheet (Picker.gs).
-const LIVE_API = 'https://script.google.com/macros/s/AKfycbyAEwlmv-gBNx6QCYO2tuqvo8pzAKDak3u7mATpii-1pbXYBbXJY-9LpIul_lyqlYXQpA/exec';
-const isLocalTest = ['localhost', '127.0.0.1'].includes(location.hostname);
-const API = isLocalTest ? '/api' : LIVE_API;
+// Lets a reviewer choose modules, sign the agreement and send. Picker.gs saves the request.
+import { agreementText, signatureFields } from './agreement.js';
+import { apiAddress, ApiError, post } from './api.js';
+import { byId, capitalise, element } from './dom.js';
 
+const API = apiAddress(new URLSearchParams(location.search).has('trial'));
 const STATE_LABELS = { taken: 'Taken', reviewed: 'Reviewed' };
-const byId = id => document.getElementById(id);
 
 let modules = [];
+let agreement = null; // the older version of the script doesn't send one
+let readSignature = () => ({});
 const chosenIds = new Set();
 
 async function loadModules() {
@@ -15,6 +17,7 @@ async function loadModules() {
     const data = await response.json();
     if (!data.ok) throw new Error(data.error);
     modules = data.modules;
+    agreement = data.agreement || null;
     showModules();
     byId('message').hidden = true;
     byId('picker').hidden = false;
@@ -85,26 +88,58 @@ function openForm() {
   fillList('chosen', [...chosenIds]);
   byId('form').hidden = false;
   byId('done').hidden = true;
-  byId('form-error').hidden = true;
+  if (agreement) buildSignature();
+  showStep('details');
   byId('dialog').setAttribute('aria-labelledby', 'dialog-title');
   byId('dialog').showModal();
 }
 
+function buildSignature() {
+  const signature = signatureFields(agreement);
+  readSignature = signature.read;
+  byId('agreement-title').textContent = agreement.title;
+  byId('agreement-body').replaceChildren(agreementText(agreement), signature.fields);
+}
+
+// A hidden step is disabled too, so the browser doesn't ask for its fields yet.
+function showStep(step) {
+  ['details', 'agreement'].forEach(name => {
+    byId(name + '-step').hidden = name !== step;
+    byId(name + '-step').disabled = name !== step;
+  });
+  const isLastStep = step === 'agreement' || !agreement;
+  byId('form').dataset.step = step;
+  byId('send').textContent = isLastStep ? sendLabel() : 'Next';
+  byId('form-error').hidden = true;
+  byId('dialog').scrollTo(0, 0);
+}
+
+const sendLabel = () => agreement ? 'Sign and send' : 'Send';
+const isOnDetails = () => byId('form').dataset.step === 'details';
+
+function goBack() {
+  if (isOnDetails()) byId('dialog').close();
+  else showStep('details');
+}
+
 async function sendChoices(event) {
   event.preventDefault();
+  if (agreement && isOnDetails()) {
+    showStep('agreement');
+    byId('agreement-title').focus();
+    return;
+  }
   const name = byId('name').value.trim();
-  const request = { name, email: byId('email').value.trim(), ids: [...chosenIds] };
+  const request = { name, email: byId('email').value.trim(), ids: [...chosenIds], ...readSignature() };
 
   setSending(true);
   try {
-    // A plain-text body, because Apps Script can't answer the check browsers send before JSON.
-    const response = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(request) });
-    const data = await response.json();
-    if (!data.ok) throw new Error(data.error);
-    showDone(name, data);
+    showDone(name, await post(API, request));
   } catch (error) {
     console.error(error);
-    byId('form-error').textContent = "Your choices didn't send. Please check your details and try again.";
+    byId('form-error').textContent = error instanceof ApiError
+      ? error.message
+      : "Your choices didn't send. Check your internet and try again.";
     byId('form-error').hidden = false;
   } finally {
     setSending(false);
@@ -114,7 +149,7 @@ async function sendChoices(event) {
 function setSending(isSending) {
   byId('send').disabled = isSending;
   byId('back').disabled = isSending;
-  byId('send').textContent = isSending ? 'Sending…' : 'Send';
+  byId('send').textContent = isSending ? 'Sending…' : sendLabel();
 }
 
 function showDone(name, data) {
@@ -138,19 +173,8 @@ function fillList(listId, ids) {
   byId(listId).replaceChildren(...names.map(name => element('li', '', name)));
 }
 
-function element(tag, className = '', text = '') {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
-
-function capitalise(text) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 byId('review-choices').addEventListener('click', openForm);
-byId('back').addEventListener('click', () => byId('dialog').close());
+byId('back').addEventListener('click', goBack);
 byId('close').addEventListener('click', () => byId('dialog').close());
 byId('form').addEventListener('submit', sendChoices);
 loadModules();
