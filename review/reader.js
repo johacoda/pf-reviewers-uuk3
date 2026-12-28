@@ -1,16 +1,18 @@
 // One module, one section at a time, with a place to comment on every piece.
 import { byId, button, element } from '../dom.js';
+import { askEarly, askNow } from './early.js';
 import * as outbox from './outbox.js';
 import { blockCopying } from './protect.js';
 import { ask, problem } from './session.js';
 
 const QUOTE_LENGTH = 300; // enough of a passage to find it again
 const PLACE_KEY = 'review-place-';
+const STUDENT_PAGE_WAIT_MS = 2000; // the reading view comes first
 
 let state = null;
 
 export async function openReader(module, person, onLeave) {
-  const answer = await ask('openModule', { module: module.id });
+  const answer = await askNow('openModule', module.id);
   state = {
     module, person, onLeave,
     content: answer.content,
@@ -30,6 +32,18 @@ export async function openReader(module, person, onLeave) {
   byId('closed-note').hidden = state.canEdit;
   showView('read');
   showSection(state.sectionIndex);
+  setTimeout(() => loadStudentPageEarly(module), STUDENT_PAGE_WAIT_MS);
+}
+
+// Skipped for anyone who has asked their browser to save data.
+function loadStudentPageEarly(module) {
+  const isStillOpen = state.module === module && !byId('reader').hidden;
+  if (isStillOpen && !state.studentPageLoaded && !navigator.connection?.saveData) askEarly('openStudentPage', module.id);
+}
+
+// So a reviewer's list of modules is right straight away, before the server answers.
+export function noteProgress() {
+  if (!state.person.isTeam) state.module.checked = state.checked.size;
 }
 
 // Work typed on this device that the server doesn't have yet.
@@ -310,7 +324,7 @@ async function loadStudentPage() {
   message.hidden = false;
   frame.hidden = true;
   try {
-    const { html } = await ask('openStudentPage', { module: module.id });
+    const { html } = await askNow('openStudentPage', module.id);
     if (state.module !== module) return; // they've moved to another module
     writeStudentPage(frame, html);
     state.studentPageLoaded = true;
@@ -364,6 +378,7 @@ async function finishReview(event) {
     await outbox.sendAll();
     await ask('submitReview', { module: state.module.id, overall: byId('overall').value });
     byId('finish-dialog').close();
+    state.module.submitted = true;
     state.onLeave('Thank you. Your review of ' + state.content.title + ' is finished, and we\'ve been told.');
   } catch (error) {
     byId('finish-error').textContent = problem(error);

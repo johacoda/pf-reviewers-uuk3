@@ -3,15 +3,19 @@ import { agreementText, signatureFields } from '../agreement.js';
 import { ApiError } from '../api.js';
 import { byId, button, element } from '../dom.js';
 import * as outbox from './outbox.js';
+import { askEarly, forgetEarly } from './early.js';
 import { blockCopying, hideWatermark, showWatermark } from './protect.js';
-import { openReader, setUpReader } from './reader.js';
+import { noteProgress, openReader, setUpReader } from './reader.js';
 import { ask, isSignedIn, problem, requestCode, signIn, signOut, whenSignedOut } from './session.js';
 import { setUpTeam, showTeamComments } from './team.js';
 
 const SCREENS = ['loading', 'sign-in', 'agreement', 'home', 'reader'];
 const SAVE_WORDS = { saving: 'Saving…', saved: 'Saved', offline: 'Not saved yet. We\'ll keep trying.' };
 
+const MOST_LOADED_EARLY = 3; // modules
+
 let home = null;
+let visit = 0; // goes up when the reader moves on, so a late answer can't pull them back
 
 function showScreen(name) {
   SCREENS.forEach(screen => { byId(screen).hidden = screen !== name; });
@@ -31,6 +35,9 @@ function showLoading(text) {
 /* ---------- Signing in ---------- */
 
 function showSignIn() {
+  visit += 1;
+  home = null;
+  forgetEarly();
   hideWatermark();
   byId('email-form').hidden = false;
   byId('code-form').hidden = true;
@@ -57,36 +64,60 @@ async function submitForm(form, busyText, work) {
 
 async function sendCode() {
   const email = byId('email').value.trim();
-  await requestCode(email);
+  // Show the code box at once: the email takes longer to reach them than our server takes to answer.
   byId('code-sent-to').textContent = email;
+  byId('code-form').querySelector('.form-error').textContent = '';
   byId('email-form').hidden = true;
   byId('code-form').hidden = false;
   byId('code').value = '';
   byId('code').focus();
+  try {
+    await requestCode(email);
+  } catch (error) {
+    byId('code-form').hidden = true;
+    byId('email-form').hidden = false;
+    throw error;
+  }
 }
 
 async function useCode() {
-  await signIn(byId('email').value.trim(), byId('code').value);
-  await loadHome();
+  useHome(await signIn(byId('email').value.trim(), byId('code').value));
 }
 
 /* ---------- Home ---------- */
 
+// Shows the list we already have, if there is one, while the server sends the latest.
 async function loadHome(message = '') {
-  showLoading('Loading…');
+  const thisVisit = ++visit;
+  if (home) showHome(message);
+  else showLoading('Loading…');
   try {
-    home = await ask('home');
+    const latest = await ask('home');
+    if (thisVisit === visit) useHome(latest, message);
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'signIn') return; // the sign-in form is already showing
+    const isSignedOut = error instanceof ApiError && error.code === 'signIn'; // the sign-in form is already showing
+    if (isSignedOut || thisVisit !== visit) return;
+    if (home) return showHome(problem(error));
     byId('loading-text').textContent = problem(error);
     byId('try-again').hidden = false;
-    return;
   }
+}
+
+function useHome(latest, message = '') {
+  // Redrawing an unchanged list could swallow a click.
+  const isAlreadyShown = !byId('home').hidden && JSON.stringify(home) === JSON.stringify(latest);
+  home = latest;
   outbox.setOwner(home.email);
   outbox.sendSoon(0);
   showWatermark(home.name, home.email);
-  if (!home.signed && !home.isTeam) showAgreement(() => loadHome());
-  else showHome(message);
+  if (!home.signed && !home.isTeam) return showAgreement(showHomeAfterSigning);
+  if (!isAlreadyShown) showHome(message);
+  loadModulesEarly();
+}
+
+function showHomeAfterSigning() {
+  showHome('');
+  loadModulesEarly();
 }
 
 function showHome(message) {
@@ -100,7 +131,12 @@ function showHome(message) {
   byId('no-modules').hidden = home.modules.length > 0;
   byId('team').hidden = !home.isTeam;
   if (home.isTeam) showTeamComments(home.comments);
-  showScreen('home');
+  if (byId('home').hidden) showScreen('home');
+}
+
+function loadModulesEarly() {
+  const ready = home.modules.filter(module => module.ready);
+  if (home.signed && ready.length <= MOST_LOADED_EARLY) ready.forEach(module => askEarly('openModule', module.id));
 }
 
 function buildModule(module) {
@@ -126,12 +162,15 @@ function describe(module) {
 }
 
 async function openModule(module) {
+  const thisVisit = ++visit;
   showLoading('Opening ' + module.name + '…');
   try {
     await openReader(module, home, loadHome);
+    if (thisVisit !== visit) return;
     showScreen('reader');
     history.pushState({ reading: true }, ''); // so the browser's back button returns to the list
   } catch (error) {
+    if (thisVisit !== visit) return;
     if (error instanceof ApiError && error.code === 'sign') return showAgreement(() => openModule(module));
     if (error instanceof ApiError && error.code === 'signIn') return;
     showHome(problem(error));
@@ -151,6 +190,7 @@ function showAgreement(afterSigning) {
       const signature = read();
       await ask('sign', signature);
       home.name = signature.signedName;
+      home.signed = true;
       showWatermark(home.name, home.email);
       afterSigning();
     });
@@ -161,12 +201,16 @@ function showAgreement(afterSigning) {
 /* ---------- Starting up ---------- */
 
 async function leaveModule() {
+  const thisVisit = ++visit;
+  noteProgress();
+  forgetEarly();
+  showHome('');
   try {
     await outbox.sendAll();
   } catch (error) {
     console.warn('Leaving with work still to send; it stays on this device.', error);
   }
-  loadHome();
+  if (thisVisit === visit) loadHome();
 }
 
 function onSubmit(formId, busyText, work) {

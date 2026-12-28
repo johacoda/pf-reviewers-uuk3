@@ -3,6 +3,7 @@ import { byId, button, element } from '../dom.js';
 import { ask, problem } from './session.js';
 
 let comments = [];
+let lastSave = Promise.resolve();
 
 export function showTeamComments(allComments) {
   comments = allComments;
@@ -53,7 +54,8 @@ function buildDecision(comment) {
   const bar = element('div', 'decision');
   const error = element('p', 'form-error');
   error.setAttribute('role', 'alert');
-  const choose = decision => decide(comment, decision, bar, error);
+  error.textContent = comment.problem || '';
+  const choose = decision => decide(comment, decision);
   if (comment.decision) {
     const isAccepted = comment.decision === 'Accepted';
     bar.append(
@@ -70,15 +72,20 @@ function buildDecision(comment) {
   return bar;
 }
 
-async function decide(comment, decision, bar, errorText) {
-  bar.querySelectorAll('button').forEach(node => { node.disabled = true; });
+// The choice shows at once. If it can't be saved, the old one comes back with the reason.
+async function decide(comment, decision) {
+  const previous = comment.decision;
+  comment.decision = decision;
+  delete comment.problem;
+  showComments();
   try {
-    await ask('decide', { id: comment.id, decision });
-    comment.decision = decision;
-    showComments();
+    // One at a time, so "Accept" then "Undo" can't be saved in the wrong order.
+    lastSave = lastSave.catch(() => {}).then(() => ask('decide', { id: comment.id, decision }));
+    await lastSave;
   } catch (error) {
-    errorText.textContent = problem(error);
-    bar.querySelectorAll('button').forEach(node => { node.disabled = false; });
+    comment.decision = previous;
+    comment.problem = problem(error);
+    showComments();
   }
 }
 

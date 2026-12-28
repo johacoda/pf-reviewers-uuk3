@@ -6,25 +6,49 @@ import { byId, capitalise, element } from './dom.js';
 const API = apiAddress(new URLSearchParams(location.search).has('trial'));
 const STATE_LABELS = { taken: 'Taken', reviewed: 'Reviewed' };
 
+const LIST_COPY = 'modules.json'; // shown at once, until the latest list comes back
+
 let modules = [];
+let latestList = null; // settles when the list, and the agreement if there is one, is up to date
 let agreement = null; // the older version of the script doesn't send one
 let readSignature = () => ({});
 const chosenIds = new Set();
 
-async function loadModules() {
+async function loadList() {
+  const latest = loadLatest();
+  latestList = latest;
+  latest.catch(console.error); // openForm shows the problem if they get that far
+  let isLatestShown = false;
+  latest.then(() => { isLatestShown = true; }, () => {});
   try {
-    const response = await fetch(API, { credentials: 'omit' });
-    const data = await response.json();
-    if (!data.ok) throw new Error(data.error);
-    modules = data.modules;
-    agreement = data.agreement || null;
-    showModules();
-    byId('message').hidden = true;
-    byId('picker').hidden = false;
+    const copy = await (await fetch(LIST_COPY)).json();
+    if (!isLatestShown) useList(copy);
   } catch (error) {
-    console.error(error);
-    byId('message').textContent = "The list didn't load. Please refresh the page to try again.";
+    console.warn('No copy of the list to show while loading.', error);
   }
+  try {
+    await latest;
+  } catch (error) {
+    if (!modules.length) byId('message').textContent = "The list didn't load. Please refresh the page to try again.";
+  }
+}
+
+async function loadLatest() {
+  const response = await fetch(API, { credentials: 'omit' });
+  const data = await response.json();
+  if (!data.ok) throw new Error(data.error);
+  agreement = data.agreement || null;
+  useList(data.modules);
+}
+
+function useList(list) {
+  const isAlreadyShown = JSON.stringify(list) === JSON.stringify(modules);
+  modules = list;
+  const isOpen = id => modules.some(module => module.id === id && module.state === 'open');
+  [...chosenIds].filter(id => !isOpen(id)).forEach(id => chosenIds.delete(id));
+  if (!isAlreadyShown) showModules();
+  byId('message').hidden = true;
+  byId('picker').hidden = false;
 }
 
 function showModules() {
@@ -84,7 +108,26 @@ function showCount() {
   byId('count').textContent = count === 1 ? '1 module chosen' : count + ' modules chosen';
 }
 
-function openForm() {
+// The agreement comes with the latest list, so the form waits for it.
+async function openForm() {
+  const openButton = byId('review-choices');
+  const usualText = openButton.textContent;
+  openButton.disabled = true;
+  openButton.textContent = 'Loading…';
+  try {
+    await latestList.catch(() => { latestList = loadLatest(); return latestList; });
+  } catch (error) {
+    console.error(error);
+    byId('count').textContent = "We couldn't connect. Check your internet and try again.";
+    return;
+  } finally {
+    openButton.disabled = false;
+    openButton.textContent = usualText;
+  }
+  if (chosenIds.size) showForm(); // someone else may have just taken the only choice
+}
+
+function showForm() {
   fillList('chosen', [...chosenIds]);
   byId('form').hidden = false;
   byId('done').hidden = true;
@@ -177,4 +220,4 @@ byId('review-choices').addEventListener('click', openForm);
 byId('back').addEventListener('click', goBack);
 byId('close').addEventListener('click', () => byId('dialog').close());
 byId('form').addEventListener('submit', sendChoices);
-loadModules();
+loadList();

@@ -11,8 +11,9 @@ export const whenSignedOut = callback => { onSignedOut = callback; };
 export const requestCode = email => post(ADDRESS, { action: 'requestCode', email });
 
 export async function signIn(email, code) {
-  const { token } = await post(ADDRESS, { action: 'signIn', email, code });
+  const { token, home } = await post(ADDRESS, { action: 'signIn', email, code });
   localStorage.setItem(TOKEN_KEY, token);
+  return home;
 }
 
 export function signOut() {
