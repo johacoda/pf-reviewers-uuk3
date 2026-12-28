@@ -14,7 +14,7 @@ export function agreementText(agreement) {
     item.append(element('b', '', clause.heading), element('p', '', clause.text));
     list.append(item);
   });
-  box.append(list, element('p', 'agreement-version', 'Version: ' + agreement.version));
+  box.append(list, element('p', 'agreement-version', agreement.version));
   return box;
 }
 

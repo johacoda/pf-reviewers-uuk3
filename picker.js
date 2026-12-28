@@ -1,9 +1,8 @@
 // Lets a reviewer choose modules, sign the agreement and send. Picker.gs saves the request.
 import { agreementText, signatureFields } from './agreement.js';
-import { apiAddress, ApiError, post } from './api.js';
+import { API, ApiError, post } from './api.js';
 import { byId, capitalise, element } from './dom.js';
 
-const API = apiAddress(new URLSearchParams(location.search).has('trial'));
 const STATE_LABELS = { taken: 'Taken', reviewed: 'Reviewed' };
 
 const LIST_COPY = 'modules.json'; // shown at once, until the latest list comes back
