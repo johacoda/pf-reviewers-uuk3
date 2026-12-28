@@ -1,16 +1,25 @@
-// Makes casual copying harder. It can't stop a screenshot, so every page also carries the reader's name.
+// Makes casual copying harder. It can't stop a screenshot, so every page also carries
+// the reader's name and, between those, who owns the work.
 
-const TILE_WIDTH = 380;
-const TILE_HEIGHT = 210;
+const TILE = { width: 400, height: 320 };
+const LINE_HEIGHT = 20;
+const MARK_COLOUR = '#808080'; // mid-grey, so it shows in the student view's dark mode too
+const OWNER_LINES = ['Property of', 'Pako Health Limited'];
 
 export function showWatermark(name, email) {
-  const lines = [name, email].filter(Boolean).map((text, i) =>
-    `<text x="20" y="${110 + i * 20}">${escapeXml(text)}</text>`).join('');
-  const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_WIDTH}" height="${TILE_HEIGHT}">` +
-    `<g transform="rotate(-24 ${TILE_WIDTH / 2} ${TILE_HEIGHT / 2})" font-family="sans-serif" font-size="14" fill="#1C1726">${lines}</g></svg>`;
+  const readerLines = [name, email].filter(Boolean);
+  // Diagonally opposite corners of the tile, so the two alternate down and across the page.
+  const marks = slantedText(readerLines, 130, 80) + slantedText(OWNER_LINES, 280, 240);
+  const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE.width}" height="${TILE.height}">` +
+    `<g font-family="sans-serif" font-size="14" fill="${MARK_COLOUR}" text-anchor="middle">${marks}</g></svg>`;
   const mark = document.getElementById('watermark');
   mark.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(tile)}")`;
   mark.hidden = false;
+}
+
+function slantedText(lines, x, y) {
+  const text = lines.map((line, i) => `<text x="${x}" y="${y + i * LINE_HEIGHT}">${escapeXml(line)}</text>`).join('');
+  return `<g transform="rotate(-24 ${x} ${y})">${text}</g>`;
 }
 
 export function hideWatermark() {

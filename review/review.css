@@ -126,7 +126,7 @@ dialog::backdrop { background: rgb(28 23 38 / 0.5); }
 dialog form > label { margin-top: var(--space-5); }
 
 /* The reader's name, faintly, over everything */
-#watermark { position: fixed; inset: 0; z-index: 10; opacity: 0.09; pointer-events: none; }
+#watermark { position: fixed; inset: 0; z-index: 10; opacity: 0.11; pointer-events: none; }
 
 @media (max-width: 860px) {
   .read-view { display: block; }
